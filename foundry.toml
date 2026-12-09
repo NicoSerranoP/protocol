@@ -20,6 +20,8 @@ fs_permissions = [
   { access = "read", path = "script/anvil/env" },
   { access = "read-write", path = "snapshots" },
   { access = "read-write", path = "spell-cache" },
+  # Where script/sepolia records what it deployed, so that the next script reads it back
+  { access = "read-write", path = "deployments" },
   { access = "read", path = "out-ir" },
 ]
 
