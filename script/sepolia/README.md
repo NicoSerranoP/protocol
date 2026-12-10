@@ -5,13 +5,13 @@ mock USDC, whose share token anyone not frozen can hold. One key does everything
 the executor, the protocol safe, the ops safe and the pool manager.
 
 Everything goes through `forge.sh`, which reads `.env` (`ALCHEMY_API_KEY`, `ETHERSCAN_API_KEY`, `PRIVATE_KEY`)
-and the records in `deployments/` (what each step deployed, read by the next).
+and the records in `deployments/` (what each step deployed, read by the next). It signs every run with `.env`'s
+`PRIVATE_KEY`, and `.env` wins over an exported variable, so acting as another account means editing `.env`.
 
 | Setting | Default | |
 |---|---|---|
 | `RPC` | `sepolia` | foundry.toml alias, or a url |
 | `DEPLOYMENT_ID` | `nico2` | isolates the addresses; a new id is a new protocol |
-| `SIGNER_ARGS` | `--private-key $PRIVATE_KEY` | e.g. `--account <keystore>` to sign as another key, with `SENDER=<its address>` |
 | `FORGE_ARGS` | `--skip-simulation` | see Gas |
 | `MAX_FEE_WEI` | `2000000000` | fee cap, see Gas |
 
@@ -27,7 +27,8 @@ and the records in `deployments/` (what each step deployed, read by the next).
 
 ## Investing
 
-`VaultInvestor` is the vault's controller and owner, so its owner only calls it:
+`VaultInvestor` is the vault's controller and owner, so its owner only calls it. Deploy it with the `.env` key's
+address as `<owner>`, since that is the key `forge.sh` signs with:
 
 ```
 Investor.s.sol:Investor --sig 'deploy(address)' <owner>
@@ -63,6 +64,9 @@ do not run the script again: that would repeat what landed.
 The RPC also resets requests, mostly the first of a fresh process. `forge.sh` runs a failed script again only when
 the signer's nonce has not moved, so it never repeats a transaction that landed.
 
+`forge.sh` sets `RES_OPTIONS` (a 1 s DNS timeout, more attempts) unless it is already set: the machine these scripts
+were run from loses about a quarter of its DNS queries, and glibc's default 5 s wait on each dominated a step.
+
 ## Deployed: Sepolia, deployment id `nico2`
 
 Admin, namespace, executor, protocol safe, ops safe, pool manager and the mock USDC's ward are all
@@ -73,8 +77,6 @@ contracts are in `protocol.json`.
 ## Things that went wrong, and why the scripts look the way they do
 
 - A gas limit taken from forge's local simulation ran out on chain; see Gas above.
-- The `.env` key the first deployment was made with was an EIP-7702 delegated account, which the node limits to one
-  transaction in flight, so a multi-transaction run stopped partway.
 - `deployments/` is written before the broadcast lands, so a run that fails before sending leaves a record of
   something that does not exist yet. `DeployUSDC` checks for code at the recorded address; the others overwrite
   their record on the next run.
