@@ -2,7 +2,6 @@
 pragma solidity 0.8.28;
 
 import {PoolContext} from "./PoolContext.sol";
-import {MockUSDC} from "./MockUSDC.sol";
 import {Deployments} from "./Deployments.sol";
 import {VaultInvestor} from "./VaultInvestor.sol";
 
@@ -10,13 +9,18 @@ import {IAsyncVault} from "../../src/vaults/interfaces/IAsyncVault.sol";
 
 import "forge-std/Script.sol";
 
+interface IMintableERC20 {
+    function mint(address to, uint256 amount) external;
+}
+
 /// @notice Deploys a VaultInvestor and drives its owner-only calls. The investor is passed to each call, so one
 ///         pool serves as many investors as there are owners.
 ///
 ///         forge script script/sepolia/Investor.s.sol --sig 'deploy(address)' <owner> --rpc-url sepolia \
 ///             --private-key $KEY --broadcast
 ///
-///         fund(investor, amount) mints mock USDC to it, from anyone. The rest are signed by the owner:
+///         fund(investor, amount) mints the pool's USDC to it, from anyone, at most 1,000,000 USDC (1e12) a call.
+///         The rest are signed by the owner:
 ///         requestDeposit(investor, assets) / claimDeposit(investor) / requestRedeem(investor, shares) /
 ///         claimRedeem(investor)
 contract Investor is PoolContext {
@@ -42,7 +46,7 @@ contract Investor is PoolContext {
         _load();
 
         vm.startBroadcast();
-        MockUSDC(usdc).faucet(investor, amount);
+        IMintableERC20(usdc).mint(investor, amount);
         vm.stopBroadcast();
     }
 

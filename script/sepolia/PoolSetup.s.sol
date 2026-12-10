@@ -41,6 +41,9 @@ import "forge-std/Script.sol";
 contract PoolSetup is Script {
     using CastLib for *;
 
+    /// @dev 6 decimals; anyone can `mint`, at most 1,000,000 USDC a call
+    address internal constant USDC = 0x9b5Cd13b8eFbB58Dc25A05CF411D8056058aDFfF;
+
     uint128 internal constant GAS = 4_000_000;
     AccountId internal constant ASSET_ACCOUNT = AccountId.wrap(0x01);
     AccountId internal constant EQUITY_ACCOUNT = AccountId.wrap(0x02);
@@ -52,12 +55,10 @@ contract PoolSetup is Script {
     PoolId internal poolId;
     ShareClassId internal scId;
     AssetId internal assetId;
-    address internal usdc;
     address internal vault;
 
     function createPool() external {
         id = vm.envString("DEPLOYMENT_ID");
-        usdc = Deployments.readAddress(Deployments.USDC_PATH, "usdc");
 
         Hub hub = Hub(_addr("hub"));
         Spoke spoke = Spoke(_addr("spoke"));
@@ -82,7 +83,7 @@ contract PoolSetup is Script {
 
         SubsidyManager(_addr("subsidyManager")).deposit{value: vm.envOr("SUBSIDY", uint256(0.02 ether))}(poolId);
 
-        assetId = spoke.registerAsset{value: GAS}(centrifugeId, usdc, 0, me);
+        assetId = spoke.registerAsset{value: GAS}(centrifugeId, USDC, 0, me);
 
         hub.notifyPool{value: GAS}(poolId, centrifugeId, me);
         hub.notifyShareClass{value: GAS}(poolId, scId, centrifugeId, registrar.toBytes32(), "", 0, me);
@@ -165,7 +166,7 @@ contract PoolSetup is Script {
                 "\",\"assetId\":\"",
                 vm.toString(uint256(assetId.raw())),
                 "\",\"usdc\":\"",
-                vm.toString(usdc),
+                vm.toString(USDC),
                 "\",\"vault\":\"",
                 vm.toString(vault),
                 "\",\"shareToken\":\"",

@@ -5,12 +5,9 @@ import {VmSafe} from "forge-std/Vm.sol";
 
 /// @notice Where script/sepolia keeps what it deployed, so that each script reads the addresses of the one
 ///         before it back instead of being handed them. The protocol, pool and investor records live under
-///         one directory per deployment id; the mock USDC is shared by every deployment, so that a protocol
-///         redeployed under a new id keeps the token it already has.
+///         one directory per deployment id.
 library Deployments {
     VmSafe private constant vm = VmSafe(address(uint160(uint256(keccak256("hevm cheat code")))));
-
-    string internal constant USDC_PATH = "deployments/sepolia-usdc.json";
 
     function protocolPath(string memory deploymentId) internal pure returns (string memory) {
         return string.concat(_dir(deploymentId), "/protocol.json");
@@ -30,10 +27,6 @@ library Deployments {
 
     function readAddress(string memory path, string memory key) internal view returns (address) {
         return vm.parseJsonAddress(vm.readFile(path), string.concat(".", key));
-    }
-
-    function exists(string memory path) internal returns (bool) {
-        return vm.exists(path);
     }
 
     function write(string memory path, string memory json) internal {
